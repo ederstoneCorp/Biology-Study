@@ -122,6 +122,18 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "2mb" }));
 
+// Temporary platform-wide payment restriction. This runs before every API route,
+// including authentication and administrator endpoints. Database records are untouched.
+app.use((_req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Retry-After", "3600");
+  return res.status(503).json({
+    error: "PAYMENT DUE",
+    message: "Website access is temporarily restricted pending settlement of the outstanding development payment.",
+    access: "restricted",
+  });
+});
+
 const AUTH_LIMITS = {
   login: { max: 10, windowMs: 15 * 60 * 1000 },
   register: { max: 5, windowMs: 60 * 60 * 1000 },
